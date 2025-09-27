@@ -52,6 +52,8 @@ class LGFXConfig : public lgfx::LGFX_Device
                 _panel_instance = new lgfx::Panel_HX8357D;
             else if (strcasecmp(config._panel.type, "HX8357B") == 0)
                 _panel_instance = new lgfx::Panel_HX8357B;
+            else if (strcasecmp(config._panel.type, "NV3007") == 0)
+                _panel_instance = new lgfx::Panel_NV3007;
             else {
                 ILOG_ERROR("Device panel support not yet implemented for '%s'", config._panel.type);
                 return;

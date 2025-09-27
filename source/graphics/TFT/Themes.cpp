@@ -213,7 +213,7 @@ void apply_style_home_container_style(void)
     lv_style_set_border_side(style, LV_BORDER_SIDE_FULL);
     lv_style_set_bg_color(style, lv_color_hex(THEME(eHomeContainerBg)));
     lv_style_set_shadow_color(style, lv_color_hex(THEME(eHomeContainerShadow)));
-    lv_style_set_text_font(style, &ui_font_montserrat_16);
+    //lv_style_set_text_font(style, &ui_font_montserrat_16);
     lv_style_set_radius(style, 10);
     lv_style_set_text_color(style, lv_color_hex(THEME(eHomeContainerText)));
 };
@@ -231,7 +231,7 @@ void apply_style_node_panel_style(void)
     lv_style_t *style = get_style_node_panel_style_MAIN_DEFAULT();
     lv_style_set_bg_color(style, lv_color_hex(THEME(eNodePanelBg)));
     lv_style_set_border_color(style, lv_color_hex(THEME(eNodePanelBorder)));
-    lv_style_set_text_font(style, &ui_font_montserrat_12);
+    //lv_style_set_text_font(style, &ui_font_montserrat_12);
     lv_style_set_text_color(style, lv_color_hex(THEME(eNodePanelText)));
 };
 void apply_style_node_button_style(void)
@@ -463,6 +463,12 @@ void Themes::recolorButton(lv_obj_t *obj, bool enabled, lv_opa_t opa)
     }
     lv_obj_set_style_bg_image_recolor(obj, color, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_image_recolor_opa(obj, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_t *img = lv_obj_get_child_by_type(obj, 0, &lv_image_class);
+    if (img) {
+        lv_obj_set_style_image_recolor(img, color, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_set_style_image_recolor_opa(img, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
 }
 
 void Themes::recolorText(lv_obj_t *obj, bool enabled)

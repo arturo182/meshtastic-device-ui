@@ -175,6 +175,12 @@ void TFTView_320x240::init(IClientBase *client)
         lv_obj_set_pos(objects.boot_logo, 0, 0);
         lv_obj_add_flag(objects.firmware_label, LV_OBJ_FLAG_HIDDEN);
     } else {
+        if (lv_display_get_vertical_resolution(displaydriver->getDisplay()) == 142) {
+            lv_obj_set_pos(objects.boot_logo, 0, -26);
+            lv_obj_set_pos(objects.meshtastic_url, 0, -26);
+            lv_obj_set_pos(objects.firmware_label, 0, -14);
+        }
+
         lv_label_set_text(objects.firmware_label, firmware_version);
     }
 
@@ -550,12 +556,110 @@ void TFTView_320x240::apply_hotfix(void)
     uint32_t h = lv_display_get_horizontal_resolution(displaydriver->getDisplay());
     uint32_t v = lv_display_get_vertical_resolution(displaydriver->getDisplay());
 
+
     // resize buttons on larger display (assuming 480x480)
+    lv_obj_t *button[] = {objects.home_button,     objects.nodes_button, objects.groups_button,
+                            objects.messages_button, objects.map_button,   objects.settings_button};
     if (h > 320 && v > 320) {
-        lv_obj_t *button[] = {objects.home_button,     objects.nodes_button, objects.groups_button,
-                              objects.messages_button, objects.map_button,   objects.settings_button};
         for (int i = 0; i < 6; i++) {
             lv_obj_set_size(button[i], 72, 72);
+        }
+    } else if (v < 240) {
+        for (int i = 0; i < 6; i++) {
+            lv_obj_set_size(button[i], 36, 22);
+            lv_obj_set_style_outline_pad(button[i], 3, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_outline_pad(button[i], -2, LV_PART_MAIN | LV_STATE_FOCUSED | LV_STATE_FOCUS_KEY);
+
+            lv_obj_t *img = lv_image_create(button[i]);
+            lv_image_set_src(img, lv_obj_get_style_bg_image_src(button[i], LV_PART_MAIN | LV_STATE_DEFAULT));
+            lv_image_set_scale(img, 160);
+            lv_obj_set_style_image_recolor(img, lv_obj_get_style_bg_img_recolor(button[i], LV_PART_MAIN | LV_STATE_DEFAULT), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_image_recolor_opa(img, lv_obj_get_style_bg_img_recolor_opa(button[i], LV_PART_MAIN | LV_STATE_DEFAULT), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_align(img, LV_ALIGN_CENTER);
+
+            lv_obj_set_style_bg_image_src(button[i], nullptr, LV_PART_MAIN | LV_STATE_DEFAULT);
+        }
+
+        lv_obj_set_style_pad_row(objects.button_panel, 1, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_set_size(objects.button_panel, LV_PCT(9), LV_PCT(100));
+
+        lv_obj_set_pos(objects.home_panel, LV_PCT(9), LV_PCT(10));
+        lv_obj_set_size(objects.home_panel, LV_PCT(91), LV_PCT(90));
+
+
+        lv_obj_t *top_panels[] = { objects.top_panel, objects.top_nodes_panel, objects.top_groups_panel, objects.top_group_chat_panel,
+                                        objects.top_settings_panel, objects.top_advanced_settings_panel, objects.top_map_panel,
+                                        objects.top_chats_panel, objects.top_messages_panel, objects.top_node_search_panel,
+                                        objects.top_mesh_detector_panel, objects.top_signal_scanner_panel, objects.top_trace_route_panel,
+                                        objects.top_neighbors_panel, objects.top_statistics_panel, objects.top_packet_log_panel,
+                                        objects.top_node_options_panel, objects.top_lora_tx_panel, objects.top_setup_panel };
+
+        for (uint32_t i = 0; i < sizeof(top_panels) / sizeof(top_panels[0]); i++) {
+            lv_obj_set_pos(top_panels[i], LV_PCT(9), 0);
+            lv_obj_set_size(top_panels[i], LV_PCT(83), LV_PCT(10));
+
+            lv_obj_t *label = lv_obj_get_child_by_type(top_panels[i], 0, &lv_label_class);
+            if (label)
+                lv_obj_set_style_text_font(label, &ui_font_montserrat_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+            lv_obj_t *img = lv_obj_get_child_by_type(top_panels[i], 0, &lv_image_class);
+            if (img) {
+                lv_image_set_scale(img, 120);
+                lv_image_set_src(img, lv_obj_get_style_bg_image_src(img, LV_PART_MAIN | LV_STATE_DEFAULT));
+                lv_image_set_pivot(img, LV_PCT(50), LV_PCT(50));
+
+                lv_obj_set_style_bg_image_src(img, nullptr, LV_PART_MAIN | LV_STATE_DEFAULT);
+            }
+        }
+
+        lv_obj_set_height(objects.meshtastic_image, 12);
+
+        lv_tabview_set_tab_bar_size(objects.controller_tab_view, 21);
+        lv_obj_set_style_text_font(objects.controller_tab_view, &ui_font_montserrat_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+        for (uint32_t i = 0; i < lv_obj_get_child_count(objects.home_container); i++) {
+            lv_obj_t *child = lv_obj_get_child(objects.home_container, i);
+
+            if (child->class_p == &lv_label_class) {
+                lv_obj_set_style_text_font(child, &ui_font_montserrat_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+                lv_obj_set_size(child, LV_PCT(89), LV_SIZE_CONTENT);
+            } else if (child->class_p == &lv_button_class) {
+                lv_obj_set_size(child, 20, 20);
+                lv_obj_clear_flag(child, LV_OBJ_FLAG_SCROLLABLE);
+
+                lv_obj_set_style_outline_pad(child, -1, LV_PART_MAIN | LV_STATE_FOCUSED | LV_STATE_FOCUS_KEY);
+
+                lv_obj_t *img = lv_image_create(child);
+                lv_image_set_src(img, lv_obj_get_style_bg_image_src(child, LV_PART_MAIN | LV_STATE_DEFAULT));
+                lv_image_set_scale(img, 90);
+                lv_obj_set_style_image_recolor(img, lv_obj_get_style_bg_img_recolor(child, LV_PART_MAIN | LV_STATE_DEFAULT), LV_PART_MAIN | LV_STATE_DEFAULT);
+                lv_obj_set_style_image_recolor_opa(img, lv_obj_get_style_bg_img_recolor_opa(child, LV_PART_MAIN | LV_STATE_DEFAULT), LV_PART_MAIN | LV_STATE_DEFAULT);
+                lv_obj_set_align(img, LV_ALIGN_CENTER);
+
+                lv_obj_set_style_bg_image_src(child, nullptr, LV_PART_MAIN | LV_STATE_DEFAULT);
+            }
+        }
+
+        lv_obj_t *button_panels[] = { objects.tab_page_basic_settings, objects.tab_page_tools, objects.groups_panel };
+
+        for (uint32_t i = 0; i < sizeof(button_panels) / sizeof(button_panels[0]); i++) {
+            for (uint32_t j = 0; j < lv_obj_get_child_count(button_panels[i]); j++) {
+                lv_obj_t *child = lv_obj_get_child(button_panels[i], j);
+
+                if (child->class_p == &lv_button_class) {
+                    lv_obj_set_height(child, 20);
+
+                    lv_obj_t *label = lv_obj_get_child(child, 0);
+                    if (label && label->class_p == &lv_label_class) {
+                        lv_obj_set_style_text_font(label, &ui_font_montserrat_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    }
+                }
+            }
+        }
+
+        lv_obj_t *images[] = {};
+        for (uint32_t i = 0; i < sizeof(images) / sizeof(images[0]); i++) {
+            lv_img_set_zoom(images[i], 128);
         }
     }
 
@@ -580,9 +684,24 @@ void TFTView_320x240::apply_hotfix(void)
         // chat button size
         buttonSize = 36;
     }
-    if (h > 400) {
+    if (h > 400 && v >= 200) {
         lv_obj_set_style_text_font(objects.home_qr_label, &ui_font_montserrat_16, LV_PART_MAIN | LV_STATE_DEFAULT);
     }
+
+#ifdef INPUTDRIVER_MATRIX_TYPE
+    lv_obj_add_flag(objects.keyboard_button_0, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_1, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_3, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_4, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_5, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_6, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_7, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_8, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_9, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_10, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(objects.keyboard_button_11, LV_OBJ_FLAG_HIDDEN);
+#endif
 
     lv_obj_move_foreground(objects.keyboard);
     lv_obj_add_flag(objects.detector_radar_panel, LV_OBJ_FLAG_HIDDEN);
@@ -670,12 +789,14 @@ void TFTView_320x240::updateTheme(void)
     Themes::recolorText(objects.home_memory_label, (bool)objects.home_memory_button->user_data);
 
     lv_opa_t opa = (Themes::get() == Themes::eDark) ? 0 : 255;
-    lv_obj_set_style_bg_img_recolor_opa(objects.home_button, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_img_recolor_opa(objects.nodes_button, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_img_recolor_opa(objects.groups_button, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_img_recolor_opa(objects.messages_button, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_img_recolor_opa(objects.map_button, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_img_recolor_opa(objects.settings_button, opa, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_t *buttons[] = { objects.home_button, objects.nodes_button, objects.groups_button, objects.messages_button, objects.map_button, objects.settings_button };
+    for (size_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); i++) {
+        lv_obj_set_style_bg_img_recolor_opa(buttons[i], opa, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+        if (lv_obj_get_child_count(buttons[i]))
+            lv_obj_set_style_image_recolor_opa(lv_obj_get_child(buttons[i], 0), opa, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
 }
 
 void TFTView_320x240::ui_events_init(void)
@@ -4066,6 +4187,7 @@ void TFTView_320x240::ui_event_ok(lv_event_t *e)
             meshtastic_Config_DisplayConfig &display = THIS->db.config.display;
             meshtastic_Config_BluetoothConfig &bluetooth = THIS->db.config.bluetooth;
             display.displaymode = meshtastic_Config_DisplayConfig_DisplayMode_DEFAULT;
+            ILOG_INFO(">>>>>>> Changing to Default");
             bluetooth.enabled = true;
             THIS->controller->sendConfig(meshtastic_Config_DisplayConfig{display}, THIS->ownNode);
             THIS->controller->sendConfig(meshtastic_Config_BluetoothConfig{bluetooth}, THIS->ownNode);
@@ -5838,6 +5960,7 @@ void TFTView_320x240::updateDisplayConfig(const meshtastic_Config_DisplayConfig 
     db.config.has_display = true;
     if (cfg.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
         meshtastic_Config_DisplayConfig &display = db.config.display;
+        ILOG_INFO(">>>>>>>>>>>> Updating config to Color");
         display.displaymode = meshtastic_Config_DisplayConfig_DisplayMode_COLOR;
         THIS->controller->sendConfig(meshtastic_Config_DisplayConfig{display}, THIS->ownNode);
     }
@@ -6104,7 +6227,7 @@ void TFTView_320x240::updateSecurityConfig(const meshtastic_Config_SecurityConfi
 {
     db.config.security = cfg;
     db.config.has_security = true;
-    
+
     // display public key in qr code label
     char buf[64];
     lv_snprintf(buf, sizeof(buf), "%s", pskToBase64((uint8_t*)cfg.public_key.bytes, cfg.public_key.size).c_str());

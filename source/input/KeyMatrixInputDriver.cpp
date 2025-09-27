@@ -7,29 +7,41 @@
 // PICOmputer S3 keyboard matrix
 #if INPUTDRIVER_MATRIX_TYPE == 1
 
-constexpr byte keys_cols[] = {44, 47, 17, 15, 13, 41};
-constexpr byte keys_rows[] = {12, 16, 42, 18, 14, 7};
+constexpr byte keys_cols[] = { 11, 12, 13, 14, 15, 17, 16, 18, 33, 10, 7, 5 };
+constexpr byte keys_rows[] = { 34, 6, 8, 9 };
 
-constexpr unsigned char KeyMap[3][sizeof(keys_rows)][sizeof(keys_cols)] = {{{' ', '.', 'm', 'n', 'b', 0x9},   // next
-                                                                            {0x0a, 'l', 'k', 'j', 'h', 0x12}, // down
-                                                                            {'p', 'o', 'i', 'u', 'y', 0x0b},  // prev
-                                                                            {0x08, 'z', 'x', 'c', 'v', 0x11}, // up
-                                                                            {'a', 's', 'd', 'f', 'g', 0x1b},
-                                                                            {'q', 'w', 'e', 'r', 't', 0x1a}},
-                                                                           {                                  // SHIFT
-                                                                            {'_', ',', 'M', 'N', 'B', 0x03},  // end
-                                                                            {0x0d, 'L', 'K', 'J', 'H', 0x14}, // left
-                                                                            {'P', 'O', 'I', 'U', 'Y', 0x02},  // home
-                                                                            {0x7f, 'Z', 'X', 'C', 'V', 0x13}, // right
-                                                                            {'A', 'S', 'D', 'F', 'G', 0x09},
-                                                                            {'Q', 'W', 'E', 'R', 'T', 0x1a}},
-                                                                           {// SHIFT-SHIFT
-                                                                            {':', ';', '>', '<', '"', '{'},
-                                                                            {'~', '-', '*', '&', '+', '['},
-                                                                            {'0', '9', '8', '7', '6', '}'},
-                                                                            {'=', '(', ')', '?', '/', ']'},
-                                                                            {'!', '@', '#', '$', '%', '\\'},
-                                                                            {'1', '2', '3', '4', '5', 0x1a}}};
+#define KEY_SHIFT 0x1a
+#define KEY_SYM   0x16
+
+constexpr unsigned char KeyMap[4][sizeof(keys_rows)][sizeof(keys_cols)] = {
+    {
+        { LV_KEY_ESC,   'q',  'w',  'e',  'r', 't', 'y', 'u', 'i', 'o',         'p',         LV_KEY_BACKSPACE  },
+        { LV_KEY_NEXT,  'a',  's',  'd',  'f', 'g', 'h', 'j', 'k', 'l',         '\'',        LV_KEY_ENTER      },
+        { KEY_SHIFT,    'z',  'x',  'c',  'v', 'b', 'n', 'm', '.', '/',         LV_KEY_UP,   KEY_SHIFT         },
+        { KEY_SYM,      0x00, 0x00, 0x00, ' ', ' ', ' ', ' ', ' ', LV_KEY_LEFT, LV_KEY_DOWN, LV_KEY_RIGHT      }
+    },
+    { // SHIFT
+
+        { LV_KEY_ESC,   'Q',  'W',  'E',  'R', 'T', 'Y', 'U', 'I', 'O',         'P',         LV_KEY_BACKSPACE  },
+        { LV_KEY_NEXT,  'A',  'S',  'D',  'F', 'G', 'H', 'J', 'K', 'L',         '"',         LV_KEY_ENTER      },
+        { KEY_SHIFT,    'Z',  'X',  'C',  'V', 'B', 'N', 'M', '>', '?',         LV_KEY_UP,   KEY_SHIFT         },
+        { KEY_SYM,      0x00, 0x00, 0x00, ' ', ' ', ' ', ' ', ' ', LV_KEY_LEFT, LV_KEY_DOWN, LV_KEY_RIGHT      }
+    },
+    { // SYM
+
+        { '`',          '1',  '2',  '3',  'R', 'T', 'Y', '-', '=',  '[',         ']',         LV_KEY_BACKSPACE },
+        { LV_KEY_NEXT,  '4',  '5',  '6',  'F', 'G', 'H', 'J', '\\', ';',         '\'',        LV_KEY_ENTER     },
+        { KEY_SHIFT,    '7',  '8',  '9',  '0', 'B', 'N', ',', '.',  '/',         LV_KEY_UP,   KEY_SHIFT        },
+        { KEY_SYM,      0x00, 0x00, 0x00, ' ', ' ', ' ', ' ', ' ',  LV_KEY_LEFT, LV_KEY_DOWN, LV_KEY_RIGHT     }
+    },
+    { // SYM + SHIFT
+
+        { '~',          '!',  '@',  '#',  'R', 'T', 'Y', '_', '+', '{',         '}',         LV_KEY_BACKSPACE  },
+        { LV_KEY_NEXT,  '$',  '%',  '^',  'F', 'G', 'H', 'J', '|', ':',         '"',         LV_KEY_ENTER      },
+        { KEY_SHIFT,    '&',  '*',  '(',  ')', 'B', 'N', '<', '>', '?',         LV_KEY_UP,   KEY_SHIFT         },
+        { KEY_SYM,      0x00, 0x00, 0x00, ' ', ' ', ' ', ' ', ' ', LV_KEY_LEFT, LV_KEY_DOWN, LV_KEY_RIGHT      }
+    },
+};
 #endif
 
 KeyMatrixInputDriver::KeyMatrixInputDriver(void) {}
@@ -85,7 +97,8 @@ void KeyMatrixInputDriver::init(void)
 
 void KeyMatrixInputDriver::keyboard_read(lv_indev_t *indev, lv_indev_data_t *data)
 {
-    static int shift = 0;
+    static int layer = 0;
+    static bool symOn = false;
     static uint32_t prevkey = 0;
 
     data->key = 0;
@@ -97,7 +110,7 @@ void KeyMatrixInputDriver::keyboard_read(lv_indev_t *indev, lv_indev_data_t *dat
             digitalWrite(keys_rows[i], LOW);
             for (byte j = 0; j < sizeof(keys_cols); j++) {
                 if (digitalRead(keys_cols[j]) == LOW) {
-                    data->key = (uint32_t)KeyMap[shift][i][j];
+                    data->key = (uint32_t)KeyMap[layer][i][j];
                     break;
                 }
             }
@@ -112,9 +125,9 @@ void KeyMatrixInputDriver::keyboard_read(lv_indev_t *indev, lv_indev_data_t *dat
             prevkey = data->key;
 
             switch (data->key) {
-            case 0x1a: // Shift
-                if (++shift > 2) {
-                    shift = 0;
+            case KEY_SHIFT: // Shift
+                if (++layer > 2) {
+                    layer = 0;
                 }
                 data->key = 0;
                 return; // don't process shift as key input

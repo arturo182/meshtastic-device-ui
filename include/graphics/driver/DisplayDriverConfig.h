@@ -28,6 +28,7 @@ class DisplayDriverConfig
         TLORA_PAGER,
         INDICATOR,
         BPICOMPUTER_S3,
+        KEEBDECK_PICO,
         TWATCH_S3,
         UNPHONE_V9,
         ELECROW_ADV,

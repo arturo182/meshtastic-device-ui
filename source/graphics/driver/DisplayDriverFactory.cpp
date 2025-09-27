@@ -42,6 +42,9 @@
 #ifdef PICOMPUTER_S3
 #include "graphics/LGFX/LGFX_PICOMPUTER_S3.h"
 #endif
+#ifdef SOLDERPARTY_KEEBDECK_PICO
+#include "graphics/LGFX/LGFX_KEEBDECK_PICO.h"
+#endif
 #ifdef T_WATCH_S3
 #include "graphics/LGFX/LGFX_T_WATCH_S3.h"
 #endif
@@ -148,6 +151,10 @@ DisplayDriver *DisplayDriverFactory::create(const DisplayDriverConfig &cfg)
 #elif defined(PICOMPUTER_S3)
     case DisplayDriverConfig::device_t::BPICOMPUTER_S3:
         return new LGFXDriver<LGFX_PICOMPUTER_S3>(cfg.width(), cfg.height());
+        break;
+#elif defined(SOLDERPARTY_KEEBDECK_PICO)
+    case DisplayDriverConfig::device_t::KEEBDECK_PICO:
+        return new LGFXDriver<LGFX_KEEBDECK_PICO>(cfg.width(), cfg.height());
         break;
 #elif defined(TWATCH_S3)
     case DisplayDriverConfig::device_t::TWATCH_S3:
